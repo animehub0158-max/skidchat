@@ -35,10 +35,24 @@ const ID_LEN = 12;
 /** @type {ReturnType<typeof createFileStore> | ReturnType<typeof createPgStore>} */
 let store = null;
 
+// Neon's dashboard connection strings often end with `channel_binding=require`.
+// node-postgres does not implement channel binding and ignores the parameter, but
+// we drop it so the URL is clean and portable across Postgres providers.
+function normalizePgUrl(url) {
+  try {
+    const u = new URL(url);
+    u.searchParams.delete('channel_binding');
+    return u.toString();
+  } catch (_) {
+    return url;
+  }
+}
+
 function buildStore() {
   if (DATABASE_URL) {
-    const sslOpt = /[?&]sslmode=(disable|false)/i.test(DATABASE_URL) ? false : undefined;
-    return createPgStore(DATABASE_URL, { ssl: sslOpt });
+    const url = normalizePgUrl(DATABASE_URL);
+    const sslOpt = /[?&]sslmode=(disable|false)/i.test(url) ? false : undefined;
+    return createPgStore(url, { ssl: sslOpt });
   }
   return createFileStore({ dataDir: DATA_DIR });
 }
