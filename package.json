@@ -1,0 +1,27 @@
+{
+  "name": "skidchat",
+  "version": "1.0.0",
+  "description": "SkidChat — dark-mode, link-only group chat. Text only, no accounts.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "chat",
+    "websocket",
+    "realtime",
+    "link-only"
+  ],
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
+  }
+}

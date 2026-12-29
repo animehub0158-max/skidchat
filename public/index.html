@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06070b">
+  <title>SkidChat — Chats that live behind a link</title>
+  <meta name="description" content="SkidChat is a minimal, dark-mode group chat. Create a room, share the link, and talk. No accounts. No app.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="landing">
+
+  <div class="bg" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+    <div class="bg-grid"></div>
+  </div>
+
+  <header class="nav">
+    <a class="brand" href="/" aria-label="SkidChat home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="lgNav" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/>
+          </linearGradient>
+        </defs>
+        <rect width="32" height="32" rx="9" fill="url(#lgNav)"/>
+        <path d="M8.5 11.2c0-1.5 1.2-2.7 2.7-2.7h9.6c1.5 0 2.7 1.2 2.7 2.7v6.1c0 1.5-1.2 2.7-2.7 2.7h-5.1l-4.4 3.4c-.6.5-1.5 0-1.5-.8l-.1-2.7c-.7-.5-1.2-1.3-1.2-2.3v-6.4z" fill="#0a0a12"/>
+        <circle cx="12.6" cy="14.4" r="1.25" fill="#c4b5fd"/>
+        <circle cx="16" cy="14.4" r="1.25" fill="#c4b5fd"/>
+        <circle cx="19.4" cy="14.4" r="1.25" fill="#c4b5fd"/>
+      </svg>
+      <span class="brand-word">Skid<span>Chat</span></span>
+    </a>
+    <span class="nav-tag"><i class="nav-dot"></i> Link-only · Text-only</span>
+  </header>
+
+  <main class="landing-main">
+
+    <section class="hero">
+      <span class="eyebrow"><i class="eyebrow-dot"></i> No accounts. No app. Just a link.</span>
+      <h1>Conversations that hide<br><span class="grad">behind a link.</span></h1>
+      <p class="lede">SkidChat is a minimal, dark-mode group chat. Create a room, share its link, and talk — anyone with the link is in.</p>
+    </section>
+
+    <section class="choices" id="choices" aria-label="Choose an action">
+
+      <button class="choice" id="btnChat" type="button" aria-expanded="false" aria-controls="joinPanel">
+        <span class="choice-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.8-.8L3 20l1.1-5a7.9 7.9 0 0 1-1.1-4A8.4 8.4 0 0 1 11.5 3 8.4 8.4 0 0 1 21 11.5z"/>
+          </svg>
+        </span>
+        <h2>Chat</h2>
+        <p>Already have an invite link? Paste it and jump straight into the conversation.</p>
+        <span class="choice-cta">
+          Paste a link
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </button>
+
+      <button class="choice" id="btnCreate" type="button" aria-expanded="false" aria-controls="createPanel">
+        <span class="choice-icon choice-icon-alt" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+            <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>
+          </svg>
+        </span>
+        <h2>Create</h2>
+        <p>Start your own room, customise how it looks, and share the link with anyone you like.</p>
+        <span class="choice-cta">
+          Start a chat
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+      </button>
+
+    </section>
+
+    <!-- JOIN PANEL -->
+    <section class="panel" id="joinPanel" hidden aria-label="Join a chat with a link">
+      <form class="join-form" id="joinForm" novalidate>
+        <label class="panel-label" for="joinInput">Paste your invite link</label>
+        <div class="join-bar">
+          <svg class="join-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.1.1l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/>
+            <path d="M14 11a5 5 0 0 0-7.1-.1l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/>
+          </svg>
+          <input id="joinInput" name="link" type="text" inputmode="url" placeholder="skidchat…/r/k7m2p9x4q1wz  — or just the code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="joinHint">
+          <button class="btn btn-accent" type="submit" id="joinSubmit">
+            Join
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="joinHint">Links look like <code>…/r/abcd1234wxyz</code>. Paste the whole thing or just the code at the end.</p>
+      </form>
+    </section>
+
+    <!-- CREATE PANEL -->
+    <section class="panel" id="createPanel" hidden aria-label="Create a chat">
+
+      <form class="create-form" id="createForm" novalidate>
+        <div class="create-grid">
+
+          <div class="create-fields">
+            <h3 class="panel-title">Make it yours</h3>
+            <p class="panel-sub">Name the room, pick an accent colour, add a welcome note. You'll get a shareable link the moment it's created.</p>
+
+            <div class="field">
+              <label for="roomNameInput">Chat name</label>
+              <input id="roomNameInput" type="text" maxlength="40" placeholder="Late night coders" autocomplete="off">
+            </div>
+
+            <div class="field">
+              <span class="field-label" id="accentLabel">Accent colour</span>
+              <div class="swatches" id="swatches" role="group" aria-labelledby="accentLabel"></div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="yourNameInput">Your display name <span class="opt">optional</span></label>
+                <input id="yourNameInput" type="text" maxlength="24" placeholder="e.g. Aarav" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="welcomeInput">Welcome note <span class="opt">optional</span></label>
+                <input id="welcomeInput" type="text" maxlength="200" placeholder="Be nice, have fun." autocomplete="off">
+              </div>
+            </div>
+
+            <div class="create-actions">
+              <button class="btn btn-accent btn-lg" type="submit" id="createSubmit">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+                Create chat
+              </button>
+              <p class="error-text" id="createError" role="alert"></p>
+            </div>
+          </div>
+
+          <div class="preview" id="preview" aria-hidden="true">
+            <div class="preview-head">
+              <span class="room-dot"></span>
+              <span class="preview-name" id="pvName">Your chat</span>
+              <span class="pv-online"><i></i> online</span>
+            </div>
+            <div class="preview-body">
+              <div class="pv-welcome" id="pvWelcome">Share the link to invite people.</div>
+              <div class="pv-msg them">
+                <span class="avatar" style="background:#f472b6;color:#090b12">M</span>
+                <div class="bubble">Hey! Is this thing on?</div>
+              </div>
+              <div class="pv-msg own">
+                <div class="bubble">Loud and clear.</div>
+              </div>
+            </div>
+            <div class="preview-foot">
+              <span>Message</span>
+              <span class="pv-send">↑</span>
+            </div>
+          </div>
+
+        </div>
+      </form>
+
+      <div class="created" id="createdBox" hidden>
+        <div class="created-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </div>
+        <h3 class="panel-title">Your chat is live</h3>
+        <p class="panel-sub">Anyone with this link can join. Treat it like a key — don't post it publicly if you want the room to stay private.</p>
+
+        <div class="link-box">
+          <input id="createdLink" type="text" readonly spellcheck="false" aria-label="Invite link">
+          <button class="btn btn-ghost" type="button" id="copyLinkBtn">Copy</button>
+        </div>
+
+        <div class="created-actions">
+          <a class="btn btn-accent" id="openChatLink" href="#">
+            Open chat
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <button class="btn btn-ghost" type="button" id="shareLinkBtn" hidden>Share…</button>
+          <button class="btn btn-ghost" type="button" id="createAnotherBtn">Create another</button>
+        </div>
+        <p class="sr-only" id="copyStatus" role="status" aria-live="polite"></p>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <span>SkidChat</span>
+    <span class="footer-sep">·</span>
+    <span>Text-only, link-only, no accounts, no tracking.</span>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/landing.js"></script>
+</body>
+</html>

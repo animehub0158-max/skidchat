@@ -1,0 +1,26 @@
+# Render Blueprint for SkidChat — free Node web service + custom domain.
+#
+# How to use:
+#   1. Push this repo to GitHub.
+#   2. Render Dashboard → New → Blueprint → pick the repo (or `render blueprint launch`).
+#   3. When prompted, paste your Neon Postgres connection string as DATABASE_URL.
+#
+# Free plan notes: the service sleeps after 15 minutes without traffic and
+# takes ~1 minute to wake. Its local disk is ephemeral, so durable data lives
+# in Postgres (DATABASE_URL); never rely on the local data/db.json in production.
+services:
+  - type: web
+    name: skidchat
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Paste the Neon (or any Postgres) connection string here when deploying.
+      - key: DATABASE_URL
+        sync: false
