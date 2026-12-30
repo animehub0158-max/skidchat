@@ -5,6 +5,8 @@
   const { $, setAccent, colorForName, initialsFor, formatTime, randomId, inkFor } = window.SK;
 
   const UID = getUid();
+  const AI_UID = 'skid-ai';
+  const AI_NAME = 'Skid';
 
   const chatApp = $('#chatApp');
   const gateEl = $('#gate');
@@ -30,6 +32,7 @@
   const composer = $('#composer');
   const input = $('#msgInput');
   const sendBtn = $('#sendBtn');
+  const skidChip = $('#skidChip');
   const jumpBtn = $('#jumpBtn');
   const connBanner = $('#connBanner');
   const toastEl = $('#toast');
@@ -171,7 +174,7 @@
     gateRoom.textContent = room.name;
 
     const welcome = String(room.welcome || '').trim();
-    welcomeText.textContent = welcome || 'Share the link to invite people — anyone with the link can join.';
+    welcomeText.textContent = welcome || 'Share the link to invite people — anyone with the link can join. Mention @skid to bring Skid, the AI, into the chat.';
 
     for (const msg of history) appendMessage(msg);
     requestAnimationFrame(() => {
@@ -289,9 +292,14 @@
     return !!(msg && msg.from && msg.from.uid && msg.from.uid === UID);
   }
 
+  function isBot(msg) {
+    return !!(msg && msg.from && msg.from.uid === AI_UID);
+  }
+
   function appendMessage(msg) {
     const own = isOwn(msg);
-    const name = (msg.from && msg.from.name) || 'Guest';
+    const bot = isBot(msg);
+    const name = bot ? AI_NAME : ((msg.from && msg.from.name) || 'Guest');
     const uid = (msg.from && msg.from.uid) || '';
     const ts = Number(msg.ts) || Date.now();
 
@@ -302,7 +310,7 @@
       && ts - lastRendered.ts < 3 * 60 * 1000);
 
     const row = document.createElement('div');
-    row.className = 'msg' + (own ? ' own' : '') + (cont ? ' cont' : '');
+    row.className = 'msg' + (own ? ' own' : '') + (cont ? ' cont' : '') + (bot ? ' bot' : '');
     if (msg.id) row.dataset.id = msg.id;
 
     if (!own) {
@@ -310,6 +318,10 @@
       if (cont) {
         avatar.className = 'avatar ghost';
         avatar.setAttribute('aria-hidden', 'true');
+      } else if (bot) {
+        avatar.className = 'avatar bot-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = 'S';
       } else {
         const color = colorForName(name);
         avatar.className = 'avatar';
@@ -326,8 +338,17 @@
     if (!own && !cont) {
       const nameEl = document.createElement('div');
       nameEl.className = 'msg-name';
-      nameEl.style.color = colorForName(name);
-      nameEl.textContent = name;
+      if (bot) {
+        nameEl.classList.add('bot-name');
+        nameEl.append(document.createTextNode(AI_NAME));
+        const tag = document.createElement('span');
+        tag.className = 'ai-tag';
+        tag.textContent = 'AI';
+        nameEl.appendChild(tag);
+      } else {
+        nameEl.style.color = colorForName(name);
+        nameEl.textContent = name;
+      }
       main.appendChild(nameEl);
     }
 
@@ -450,7 +471,28 @@
   function updateComposerState() {
     input.disabled = !joined;
     sendBtn.disabled = !joined || !input.value.trim();
+    if (skidChip) skidChip.disabled = !joined;
   }
+
+  // "Ask Skid" chip: drops "@skid " into the message box at the cursor.
+  function insertSkidMention() {
+    if (!joined) return;
+    const start = typeof input.selectionStart === 'number' ? input.selectionStart : input.value.length;
+    const end = typeof input.selectionEnd === 'number' ? input.selectionEnd : input.value.length;
+    const before = input.value.slice(0, start);
+    const after = input.value.slice(end);
+    const lead = before.length > 0 && !/\s$/.test(before) ? ' ' : '';
+    const insert = lead + '@skid ';
+    input.value = before + insert + after.replace(/^\s+/, '');
+    const pos = (before + insert).length;
+    try { input.setSelectionRange(pos, pos); } catch (_) { /* ignore */ }
+    input.focus();
+    autoResize();
+    sendBtn.disabled = !joined || !input.value.trim();
+    signalTyping();
+  }
+
+  if (skidChip) skidChip.addEventListener('click', insertSkidMention);
 
   input.addEventListener('input', () => {
     autoResize();

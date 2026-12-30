@@ -45,7 +45,7 @@
     <section class="hero">
       <span class="eyebrow"><i class="eyebrow-dot"></i> No accounts. No app. Just a link.</span>
       <h1>Conversations that hide<br><span class="grad">behind a link.</span></h1>
-      <p class="lede">SkidChat is a minimal, dark-mode group chat. Create a room, share its link, and talk — anyone with the link is in.</p>
+      <p class="lede">SkidChat is a minimal, dark-mode group chat. Create a room, share its link, and talk — anyone with the link is in. Mention <code>@skid</code> to bring Skid, the built-in AI, into the conversation.</p>
     </section>
 
     <section class="choices" id="choices" aria-label="Choose an action">
@@ -80,6 +80,18 @@
       </button>
 
     </section>
+
+    <a class="skid-strip" href="/skid">
+      <span class="skid-strip-icon" aria-hidden="true">✦</span>
+      <span class="skid-strip-copy">
+        <strong>Chat with Skid</strong>
+        <span class="skid-strip-sub">Your built-in AI sidekick — or type <code>@skid</code> in any room to summon Skid into the group.</span>
+      </span>
+      <span class="skid-strip-cta">
+        Open AI chat
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </a>
 
     <!-- JOIN PANEL -->
     <section class="panel" id="joinPanel" hidden aria-label="Join a chat with a link">
@@ -185,6 +197,7 @@
           <button class="btn btn-ghost" type="button" id="shareLinkBtn" hidden>Share…</button>
           <button class="btn btn-ghost" type="button" id="createAnotherBtn">Create another</button>
         </div>
+        <p class="created-tip"><span aria-hidden="true">✦</span> Tip: type <code>@skid</code> in your chat to summon Skid, your AI helper.</p>
         <p class="sr-only" id="copyStatus" role="status" aria-live="polite"></p>
       </div>
 
@@ -195,7 +208,7 @@
   <footer class="footer">
     <span>SkidChat</span>
     <span class="footer-sep">·</span>
-    <span>Text-only, link-only, no accounts, no tracking.</span>
+    <span>Text + Skid AI, link-only, no accounts, no tracking.</span>
   </footer>
 
   <script src="/js/common.js"></script>

@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const { createFileStore, createPgStore } = require('./store');
+const ai = require('./ai');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -27,6 +28,16 @@ const MAX_WELCOME = 200;
 const HISTORY_LIMIT = 500;
 const ID_ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789';
 const ID_LEN = 12;
+
+// Skid — the built-in AI. Any message containing "@skid" summons Skid into the room.
+const AI_NAME = 'Skid';
+const AI_UID = 'skid-ai';
+const AI_MENTION = /(^|[^a-z0-9_])@skid(?![a-z0-9_])/i;
+const AI_ROOM_WINDOW_MS = 60 * 1000;
+const AI_ROOM_MAX_PER_WINDOW = 6; // AI replies per room per minute
+const AI_ROOM_MAX_QUEUE = 3;      // queued @skid requests per room
+const AI_DIRECT_WINDOW_MS = 60 * 1000;
+const AI_DIRECT_MAX_PER_WINDOW = 15; // one-on-one requests per IP per minute
 
 /* ------------------------------------------------------------------ */
 /* Storage                                                             */
@@ -108,7 +119,7 @@ app.use((req, res, next) => {
 app.get('/api/health', async (req, res) => {
   try {
     await store.ping();
-    res.json({ ok: true, storage: store.kind });
+    res.json({ ok: true, storage: store.kind, ai: ai.status() });
   } catch (err) {
     console.error('Health check failed:', err.message);
     res.status(503).json({ ok: false, storage: store.kind });
@@ -173,6 +184,65 @@ app.get('/api/rooms/:id/messages', async (req, res) => {
   res.json({ messages });
 });
 
+// One-on-one chat with Skid: stateless, the browser sends recent turns as context.
+const aiDirectHits = new Map();
+function allowAiDirect(ip) {
+  const now = Date.now();
+  const hits = (aiDirectHits.get(ip) || []).filter((t) => now - t < AI_DIRECT_WINDOW_MS);
+  if (hits.length >= AI_DIRECT_MAX_PER_WINDOW) {
+    aiDirectHits.set(ip, hits);
+    return false;
+  }
+  hits.push(now);
+  aiDirectHits.set(ip, hits);
+  if (aiDirectHits.size > 5000) aiDirectHits.clear();
+  return true;
+}
+
+app.post('/api/ai/chat', async (req, res) => {
+  if (!ai.isEnabled()) {
+    return res.status(503).json({ error: 'Skid is turned off right now.' });
+  }
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!allowAiDirect(ip)) {
+    return res.status(429).json({ error: 'Whoa, slow down a little — Skid needs a moment. Try again in a minute.' });
+  }
+
+  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const raw = Array.isArray(body.messages) ? body.messages.slice(-12) : [];
+  const messages = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const role = item.role === 'assistant' ? 'assistant' : item.role === 'user' ? 'user' : null;
+    if (!role) continue;
+    const content = cleanText(item.content, 1000);
+    if (!content) continue;
+    const prev = messages[messages.length - 1];
+    if (prev && prev.role === role) {
+      prev.content = cleanText(prev.content + '\n' + content, 1800);
+    } else {
+      messages.push({ role, content });
+    }
+  }
+  while (messages.length && messages[messages.length - 1].role !== 'user') messages.pop();
+  if (!messages.length) {
+    return res.status(400).json({ error: 'Say something to Skid first.' });
+  }
+
+  try {
+    const reply = await ai.chat([{ role: 'system', content: ai.SYSTEM_DIRECT }, ...messages], {
+      maxTokens: 700,
+      temperature: 0.7,
+      timeoutMs: 40000,
+      maxChars: 3500,
+    });
+    res.json({ reply });
+  } catch (err) {
+    console.error('Skid direct chat failed:', err && err.message ? err.message : err);
+    res.status(502).json({ error: ai.friendlyError(err) });
+  }
+});
+
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Chat room page (the frontend reads the room id from the URL).
@@ -180,10 +250,23 @@ app.get('/r/:id', (req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'chat.html'));
 });
 
+// Skid's one-on-one chat page.
+app.get('/skid', (req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, 'skid.html'));
+});
+
 app.use(express.static(PUBLIC_DIR, { maxAge: 0 }));
 
 // Central error handler (Express 5 forwards rejected async handlers here).
 app.use((err, req, res, next) => {
+  // Body parser errors (bad JSON / oversized payload) are the client's fault.
+  if (err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) {
+    const status = err.type === 'entity.too.large' ? 413 : 400;
+    if (req.path.startsWith('/api/')) {
+      return res.status(status).json({ error: status === 413 ? 'Request is too large.' : 'Invalid JSON body.' });
+    }
+    return res.status(status).send('Bad request.');
+  }
   console.error('Request error:', err && err.message ? err.message : err);
   if (res.headersSent) return next(err);
   if (req.path.startsWith('/api/')) {
@@ -201,6 +284,12 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16 * 1024 });
 
 /** roomId -> Set<WebSocket> of joined clients */
 const rooms = new Map();
+
+/** roomId -> number of AI replies currently being generated (drives "Skid is typing…") */
+const aiPending = new Map();
+
+/** roomId -> { chain: Promise, pending: number, hits: number[] } per-room sequential AI queue */
+const aiQueues = new Map();
 
 function roomSet(roomId) {
   let set = rooms.get(roomId);
@@ -233,13 +322,14 @@ function broadcastPresence(roomId) {
 
 function broadcastTyping(roomId, except) {
   const set = rooms.get(roomId);
-  if (!set) return;
+  if (!set || set.size === 0) return;
   const typers = [];
   for (const client of set) {
     if (!client.meta || !client.meta.typing) continue;
     const { name, uid } = client.meta;
     if (!typers.some((t) => t.name === name && t.uid === uid)) typers.push({ name, uid });
   }
+  if ((aiPending.get(roomId) || 0) > 0) typers.push({ name: AI_NAME, uid: AI_UID });
   for (const client of set) {
     if (client === except) continue;
     send(client, { type: 'typing', typers });
@@ -272,7 +362,9 @@ async function handleJoin(ws, ev) {
   }
   if (ws.meta && ws.meta.joined) leave(ws);
 
-  const name = cleanName(ev.name, MAX_NAME) || 'Guest';
+  let name = cleanName(ev.name, MAX_NAME) || 'Guest';
+  // "Skid" is the AI's reserved name, so nobody can pass themselves off as the bot.
+  if (/^@?skid(\s*(ai|bot))?$/i.test(name)) name = 'Skid (guest)';
   const uid = typeof ev.uid === 'string' ? ev.uid.slice(0, 40) : '';
   const hits = ws.meta && Array.isArray(ws.meta.hits) ? ws.meta.hits : [];
 
@@ -310,6 +402,98 @@ async function handleMessage(ws, ev) {
   const message = { id: crypto.randomUUID(), from: { name: meta.name, uid: meta.uid }, text, ts: now };
   await store.addMessage(meta.roomId, message);
   broadcast(meta.roomId, { type: 'message', message });
+
+  // "@skid" anywhere in a message summons the AI into the room.
+  if (AI_MENTION.test(text)) scheduleAiReply(meta.roomId, message);
+}
+
+/* ------------------------------------------------------------------ */
+/* Skid in group chats                                                 */
+/* ------------------------------------------------------------------ */
+
+// Queue an AI reply for a room. Replies run one at a time per room so the
+// conversation stays coherent, and are rate limited per room.
+function scheduleAiReply(roomId, triggerMessage) {
+  if (!ai.isEnabled()) return;
+
+  let state = aiQueues.get(roomId);
+  if (!state) {
+    state = { chain: Promise.resolve(), pending: 0, hits: [] };
+    aiQueues.set(roomId, state);
+  }
+
+  const now = Date.now();
+  state.hits = state.hits.filter((t) => now - t < AI_ROOM_WINDOW_MS);
+  if (state.hits.length >= AI_ROOM_MAX_PER_WINDOW) {
+    broadcast(roomId, { type: 'system', text: 'Skid is taking a short break — try again in a minute.', ts: now });
+    return;
+  }
+  if (state.pending >= AI_ROOM_MAX_QUEUE) {
+    broadcast(roomId, { type: 'system', text: 'Skid already has a few questions queued — give it a moment.', ts: now });
+    return;
+  }
+
+  state.hits.push(now);
+  state.pending += 1;
+  aiPending.set(roomId, (aiPending.get(roomId) || 0) + 1);
+  broadcastTyping(roomId, null);
+
+  state.chain = state.chain.then(async () => {
+    try {
+      await generateSkidReply(roomId, triggerMessage);
+    } catch (err) {
+      console.error('Skid reply failed:', err && err.message ? err.message : err);
+      broadcast(roomId, { type: 'system', text: "Skid couldn't reply right now — try again in a moment.", ts: Date.now() });
+    } finally {
+      state.pending -= 1;
+      const left = (aiPending.get(roomId) || 1) - 1;
+      if (left > 0) aiPending.set(roomId, left);
+      else aiPending.delete(roomId);
+      if (state.pending === 0 && !rooms.has(roomId)) aiQueues.delete(roomId);
+      broadcastTyping(roomId, null);
+    }
+  });
+}
+
+function pushTurn(messages, role, content) {
+  const prev = messages[messages.length - 1];
+  if (prev && prev.role === role) {
+    prev.content = cleanText(prev.content + '\n' + content, 5000);
+  } else {
+    messages.push({ role, content });
+  }
+}
+
+async function generateSkidReply(roomId, triggerMessage) {
+  const room = await store.getRoom(roomId);
+  if (!room) return;
+
+  // Give Skid the recent room conversation for context.
+  const history = await store.getMessages(roomId, 24);
+  const messages = [{ role: 'system', content: ai.SYSTEM_GROUP }];
+  let triggerIncluded = false;
+  for (const m of history) {
+    const text = cleanText(m.text, 1200);
+    if (!text) continue;
+    if (m.id === triggerMessage.id) triggerIncluded = true;
+    if (m.from && m.from.uid === AI_UID) pushTurn(messages, 'assistant', text);
+    else pushTurn(messages, 'user', ((m.from && m.from.name) || 'Guest') + ': ' + text);
+  }
+  if (!triggerIncluded) {
+    const fallback = cleanText(triggerMessage.text, 1200);
+    if (fallback) pushTurn(messages, 'user', (triggerMessage.from.name || 'Guest') + ': ' + fallback);
+  }
+
+  const reply = await ai.chat(messages, { maxTokens: 400, temperature: 0.75, timeoutMs: 30000, maxChars: 1500 });
+  const botMessage = {
+    id: crypto.randomUUID(),
+    from: { name: AI_NAME, uid: AI_UID },
+    text: reply,
+    ts: Date.now(),
+    bot: true,
+  };
+  await store.addMessage(roomId, botMessage);
+  broadcast(roomId, { type: 'message', message: botMessage });
 }
 
 function fail(ws, label, err) {
@@ -399,7 +583,12 @@ async function main() {
   }
 
   server.listen(PORT, HOST, () => {
+    const aiInfo = ai.status();
+    const aiLine = aiInfo.enabled
+      ? `${aiInfo.provider} / ${aiInfo.model}${aiInfo.keyless ? ' (keyless fallback - heavily rate limited)' : ''}`
+      : 'disabled';
     console.log(`\n  SkidChat is running  [storage: ${store.kind}]`);
+    console.log(`  Skid AI: ${aiLine}`);
     console.log(`  Local:   http://localhost:${PORT}`);
     if (store.kind === 'file') console.log(`  Network: http://<your-LAN-IP>:${PORT}`);
     console.log('');

@@ -24,3 +24,8 @@ services:
       # Paste the Neon (or any Postgres) connection string here when deploying.
       - key: DATABASE_URL
         sync: false
+      # Optional: Skid AI. Without a key, Skid falls back to a keyless endpoint that is
+      # heavily rate limited (~1 reply / 45 s). A free Gemini key is auto-detected
+      # (AIza...), or set AI_BASE_URL / AI_MODEL for any OpenAI-compatible provider.
+      - key: AI_API_KEY
+        sync: false

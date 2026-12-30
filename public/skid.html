@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#06070b">
+  <title>Skid · AI · SkidChat</title>
+  <meta name="description" content="Chat one-on-one with Skid, the built-in AI of SkidChat.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body class="chat-body skid-body">
+
+  <div class="bg" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <div class="bg-grid"></div>
+  </div>
+
+  <div class="chat-app skid-app">
+
+    <header class="chat-head">
+      <a class="brand brand-sm" href="/" aria-label="SkidChat home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="lgSkid" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <rect width="32" height="32" rx="9" fill="url(#lgSkid)"/>
+          <path d="M8.5 11.2c0-1.5 1.2-2.7 2.7-2.7h9.6c1.5 0 2.7 1.2 2.7 2.7v6.1c0 1.5-1.2 2.7-2.7 2.7h-5.1l-4.4 3.4c-.6.5-1.5 0-1.5-.8l-.1-2.7c-.7-.5-1.2-1.3-1.2-2.3v-6.4z" fill="#0a0a12"/>
+          <circle cx="12.6" cy="14.4" r="1.25" fill="#c4b5fd"/>
+          <circle cx="16" cy="14.4" r="1.25" fill="#c4b5fd"/>
+          <circle cx="19.4" cy="14.4" r="1.25" fill="#c4b5fd"/>
+        </svg>
+        <span class="brand-word">Skid<span>Chat</span></span>
+      </a>
+
+      <div class="room-info">
+        <span class="skid-orb" aria-hidden="true">S</span>
+        <h1>Skid <span class="ai-tag">AI</span></h1>
+      </div>
+
+      <div class="head-actions">
+        <button class="icon-btn" id="newChatBtn" type="button" title="Start a new chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span class="btn-label">New chat</span>
+        </button>
+        <a class="icon-btn" href="/" title="Back to SkidChat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/>
+          </svg>
+          <span class="btn-label">Home</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="messages-wrap" id="skidWrap">
+      <div class="messages" id="skidMessages" role="log" aria-live="polite">
+        <div class="welcome-card skid-welcome" id="skidWelcome">
+          <div class="welcome-icon skid-welcome-icon" aria-hidden="true">✦</div>
+          <div class="welcome-copy">
+            <span class="welcome-tag">Skid · Built-in AI</span>
+            <p>Hey, I'm Skid. Ask me anything — I'm also one <code>@skid</code> away inside any group chat.</p>
+          </div>
+        </div>
+        <div class="skid-prompts" id="skidPrompts">
+          <button type="button" class="prompt-chip" data-prompt="Explain black holes like I'm 10">Explain black holes like I'm 10</button>
+          <button type="button" class="prompt-chip" data-prompt="Write a short poem about rain">Write a short poem about rain</button>
+          <button type="button" class="prompt-chip" data-prompt="Give me a fun fact about space">Give me a fun fact about space</button>
+          <button type="button" class="prompt-chip" data-prompt="Help me plan a relaxing movie night">Help me plan a relaxing movie night</button>
+        </div>
+      </div>
+    </main>
+
+    <div class="composer-wrap">
+      <div class="typing" id="skidTyping" aria-live="polite"></div>
+      <form class="composer" id="skidForm" autocomplete="off">
+        <textarea id="skidInput" rows="1" maxlength="2000" placeholder="Message Skid…" aria-label="Message Skid"></textarea>
+        <button class="send-btn" id="skidSend" type="submit" title="Send" aria-label="Send message" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </form>
+      <div class="composer-meta">
+        <p class="composer-note">Enter to send · Shift + Enter for a new line · Chats are saved only in this browser</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/skid.js"></script>
+</body>
+</html>

@@ -89,12 +89,17 @@
     <div class="composer-wrap">
       <div class="typing" id="typing" aria-live="polite"></div>
       <form class="composer" id="composer" autocomplete="off">
-        <textarea id="msgInput" rows="1" maxlength="2000" placeholder="Message…" aria-label="Message" disabled></textarea>
+        <textarea id="msgInput" rows="1" maxlength="2000" placeholder="Message… (@skid to ask Skid)" aria-label="Message" disabled></textarea>
         <button class="send-btn" id="sendBtn" type="submit" title="Send" aria-label="Send message" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
         </button>
       </form>
-      <p class="composer-note">Enter to send · Shift + Enter for a new line</p>
+      <div class="composer-meta">
+        <p class="composer-note">Enter to send · Shift + Enter for a new line</p>
+        <button class="skid-chip" id="skidChip" type="button" title="Summon Skid, the AI, into this chat" disabled>
+          <span class="skid-chip-star" aria-hidden="true">✦</span> Ask Skid <code>@skid</code>
+        </button>
+      </div>
     </div>
 
     <div class="conn-banner" id="connBanner" role="status" hidden><i aria-hidden="true"></i> Reconnecting…</div>
